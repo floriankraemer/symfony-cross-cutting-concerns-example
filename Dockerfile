@@ -1,0 +1,40 @@
+FROM php:8.2-cli-alpine
+
+# Install system dependencies
+RUN apk add --no-cache \
+    git \
+    unzip \
+    curl \
+    bash \
+    make
+
+# Install PHP extensions
+RUN docker-php-ext-install \
+    pdo \
+    opcache
+
+# Install Composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+# Set working directory
+WORKDIR /app
+
+# Copy composer files first for better layer caching
+COPY composer.json composer.lock symfony.lock ./
+
+# Install dependencies
+RUN composer install --no-scripts --no-autoloader --prefer-dist
+
+# Copy application files
+COPY . .
+
+# Generate autoloader
+RUN composer dump-autoload --optimize
+
+# Create necessary directories and set permissions
+RUN mkdir -p var/cache var/log && \
+    chmod -R 777 var/
+
+# Set default command
+CMD ["php", "bin/console", "app:process-order", "--help"]
+

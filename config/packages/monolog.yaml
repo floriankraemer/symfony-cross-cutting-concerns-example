@@ -1,0 +1,95 @@
+monolog:
+    channels:
+        - deprecation # Deprecations are logged in the dedicated "deprecation" channel when it exists
+        - order_service # Dedicated channel for order processing
+        - proxy_pattern # Dedicated channel for proxy pattern logs
+        - decorator_pattern # Dedicated channel for decorator pattern logs
+        - authorization # Dedicated channel for authorization logs
+
+when@dev:
+    monolog:
+        handlers:
+            main:
+                type: stream
+                path: "%kernel.logs_dir%/%kernel.environment%.log"
+                level: debug
+                channels: ["!event", "!order_service", "!proxy_pattern", "!decorator_pattern", "!authorization"]
+            
+            # Dedicated handler for order service business logic
+            order_service:
+                type: stream
+                path: "%kernel.logs_dir%/order_service.log"
+                level: debug
+                channels: ["order_service"]
+            
+            # Dedicated handler for proxy pattern logs
+            proxy_pattern:
+                type: stream
+                path: "%kernel.logs_dir%/proxy_pattern.log"
+                level: debug
+                channels: ["proxy_pattern"]
+            
+            # Dedicated handler for decorator pattern logs
+            decorator_pattern:
+                type: stream
+                path: "%kernel.logs_dir%/decorator_pattern.log"
+                level: debug
+                channels: ["decorator_pattern"]
+            
+            # Dedicated handler for authorization logs
+            authorization:
+                type: stream
+                path: "%kernel.logs_dir%/authorization.log"
+                level: debug
+                channels: ["authorization"]
+            
+            # uncomment to get logging in your browser
+            # you may have to allow bigger header sizes in your Web server configuration
+            #firephp:
+            #    type: firephp
+            #    level: info
+            #chromephp:
+            #    type: chromephp
+            #    level: info
+            console:
+                type: console
+                process_psr_3_messages: false
+                channels: ["!event", "!doctrine", "!console"]
+
+when@test:
+    monolog:
+        handlers:
+            main:
+                type: fingers_crossed
+                action_level: error
+                handler: nested
+                excluded_http_codes: [404, 405]
+                channels: ["!event"]
+            nested:
+                type: stream
+                path: "%kernel.logs_dir%/%kernel.environment%.log"
+                level: debug
+
+when@prod:
+    monolog:
+        handlers:
+            main:
+                type: fingers_crossed
+                action_level: error
+                handler: nested
+                excluded_http_codes: [404, 405]
+                buffer_size: 50 # How many messages should be saved? Prevent memory leaks
+            nested:
+                type: stream
+                path: php://stderr
+                level: debug
+                formatter: monolog.formatter.json
+            console:
+                type: console
+                process_psr_3_messages: false
+                channels: ["!event", "!doctrine"]
+            deprecation:
+                type: stream
+                channels: [deprecation]
+                path: php://stderr
+                formatter: monolog.formatter.json
