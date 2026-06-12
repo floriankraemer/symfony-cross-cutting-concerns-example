@@ -29,10 +29,9 @@ class OrderServiceProxyTest extends TestCase
 
     protected function setUp(): void
     {
-        // Create mock dependencies
-        $this->logger = $this->createMock(LoggerInterface::class);
-        $this->authorizationChecker = $this->createMock(AuthorizationCheckerInterface::class);
-        $this->userAuthService = $this->createMock(UserAuthenticationService::class);
+        $this->logger = $this->createStub(LoggerInterface::class);
+        $this->authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
+        $this->userAuthService = $this->createStub(UserAuthenticationService::class);
 
         // By default, grant authorization (individual tests can override this)
         $this->authorizationChecker->method('isGranted')->willReturn(true);
@@ -41,13 +40,14 @@ class OrderServiceProxyTest extends TestCase
     public function testProcessOrderLogsInitialization(): void
     {
         $logMessages = [];
-        $this->logger->expects($this->exactly(5))
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->exactly(5))
             ->method('info')
             ->willReturnCallback(function ($message) use (&$logMessages) {
                 $logMessages[] = $message;
             });
 
-        $proxy = new OrderServiceProxy($this->logger, $this->authorizationChecker, $this->userAuthService);
+        $proxy = new OrderServiceProxy($logger, $this->authorizationChecker, $this->userAuthService);
         $result = $proxy->processOrder('TEST-001', [
             ['name' => 'Product A', 'price' => 10.00, 'quantity' => 1],
         ], 'user-123');
@@ -62,11 +62,12 @@ class OrderServiceProxyTest extends TestCase
 
     public function testProcessOrderValidatesEmptyItems(): void
     {
-        $this->logger->expects($this->once())
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
             ->method('warning')
             ->with($this->stringContains('validation failed'));
 
-        $proxy = new OrderServiceProxy($this->logger, $this->authorizationChecker, $this->userAuthService);
+        $proxy = new OrderServiceProxy($logger, $this->authorizationChecker, $this->userAuthService);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Order must contain at least one item');
@@ -93,13 +94,14 @@ class OrderServiceProxyTest extends TestCase
     public function testProcessOrderLogsWithContext(): void
     {
         $logCalls = [];
-        $this->logger->expects($this->exactly(5))
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->exactly(5))
             ->method('info')
             ->willReturnCallback(function ($message, $context) use (&$logCalls) {
                 $logCalls[] = ['message' => $message, 'context' => $context];
             });
 
-        $proxy = new OrderServiceProxy($this->logger, $this->authorizationChecker, $this->userAuthService);
+        $proxy = new OrderServiceProxy($logger, $this->authorizationChecker, $this->userAuthService);
         $proxy->processOrder('TEST-004', [
             ['name' => 'Product A', 'price' => 10.00, 'quantity' => 1],
             ['name' => 'Product B', 'price' => 20.00, 'quantity' => 1],
@@ -129,16 +131,15 @@ class OrderServiceProxyTest extends TestCase
 
     public function testProcessOrderLogsErrorOnException(): void
     {
-        // For this test, we need to trigger an exception after validation
-        // Since the OrderService is simple, we'll just test the validation error path
-        $this->logger->expects($this->once())
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
             ->method('warning')
             ->with(
                 $this->stringContains('validation failed'),
                 $this->anything()
             );
 
-        $proxy = new OrderServiceProxy($this->logger, $this->authorizationChecker, $this->userAuthService);
+        $proxy = new OrderServiceProxy($logger, $this->authorizationChecker, $this->userAuthService);
 
         try {
             $proxy->processOrder('TEST-005', [], 'admin');
@@ -184,15 +185,15 @@ class OrderServiceProxyTest extends TestCase
 
     public function testProxyDeniesUnauthorizedUser(): void
     {
-        // Create fresh mock that denies authorization
-        $authChecker = $this->createMock(AuthorizationCheckerInterface::class);
+        $authChecker = $this->createStub(AuthorizationCheckerInterface::class);
         $authChecker->method('isGranted')->willReturn(false);
 
-        $this->logger->expects($this->once())
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
             ->method('error')
             ->with($this->stringContains('Access denied'), $this->anything());
 
-        $proxy = new OrderServiceProxy($this->logger, $authChecker, $this->userAuthService);
+        $proxy = new OrderServiceProxy($logger, $authChecker, $this->userAuthService);
 
         $this->expectException(AccessDeniedException::class);
         $this->expectExceptionMessage('Access denied');

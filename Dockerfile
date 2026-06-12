@@ -1,4 +1,5 @@
-FROM php:8.2-cli-alpine
+ARG PHP_VERSION=8.5
+FROM php:${PHP_VERSION}-cli-alpine
 
 # Install system dependencies
 RUN apk add --no-cache \
@@ -8,10 +9,7 @@ RUN apk add --no-cache \
     bash \
     make
 
-# Install PHP extensions
-RUN docker-php-ext-install \
-    pdo \
-    opcache
+# PDO and OPcache are bundled in the official PHP 8.5 image
 
 # Install Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

@@ -30,17 +30,18 @@ class OrderInputValidationDecoratorTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->logger = $this->createMock(LoggerInterface::class);
+        $this->logger = $this->createStub(LoggerInterface::class);
         $this->innerService = new OrderService();
     }
 
     public function testProcessOrderValidatesOrderId(): void
     {
-        $this->logger->expects($this->once())
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
             ->method('warning')
             ->with($this->stringContains('Invalid order ID'));
 
-        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $this->logger);
+        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $logger);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Order ID must be a non-empty string');
@@ -52,11 +53,12 @@ class OrderInputValidationDecoratorTest extends TestCase
 
     public function testProcessOrderValidatesUserId(): void
     {
-        $this->logger->expects($this->once())
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
             ->method('warning')
             ->with($this->stringContains('Invalid user ID'));
 
-        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $this->logger);
+        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $logger);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('User ID must be a non-empty string');
@@ -68,11 +70,12 @@ class OrderInputValidationDecoratorTest extends TestCase
 
     public function testProcessOrderValidatesEmptyItems(): void
     {
-        $this->logger->expects($this->once())
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
             ->method('warning')
             ->with($this->stringContains('Invalid items array'));
 
-        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $this->logger);
+        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $logger);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Items must be a non-empty array');
@@ -82,11 +85,12 @@ class OrderInputValidationDecoratorTest extends TestCase
 
     public function testProcessOrderValidatesItemStructure(): void
     {
-        $this->logger->expects($this->once())
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
             ->method('warning')
             ->with($this->stringContains('Invalid price in item'));
 
-        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $this->logger);
+        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $logger);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('must have a valid numeric price');
@@ -98,11 +102,12 @@ class OrderInputValidationDecoratorTest extends TestCase
 
     public function testProcessOrderValidatesNegativePrice(): void
     {
-        $this->logger->expects($this->once())
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
             ->method('warning')
             ->with($this->stringContains('Negative price not allowed'));
 
-        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $this->logger);
+        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $logger);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('cannot have a negative price');
@@ -114,11 +119,12 @@ class OrderInputValidationDecoratorTest extends TestCase
 
     public function testProcessOrderValidatesZeroQuantity(): void
     {
-        $this->logger->expects($this->once())
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
             ->method('warning')
             ->with($this->stringContains('Invalid quantity (must be positive)'));
 
-        $decorator = new OrderInputValidationDecorator($this->innerService, $this->logger);
+        $decorator = new OrderInputValidationDecorator($this->innerService, $logger);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('must have a positive quantity');
@@ -158,7 +164,8 @@ class OrderInputValidationDecoratorTest extends TestCase
 
     public function testProcessOrderLogsValidationContext(): void
     {
-        $this->logger->expects($this->exactly(2))
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->exactly(2))
             ->method('info')
             ->willReturnCallback(function ($message, $context) {
                 if (str_contains($message, 'Starting')) {
@@ -175,7 +182,7 @@ class OrderInputValidationDecoratorTest extends TestCase
                 }
             });
 
-        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $this->logger);
+        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $logger);
         $decorator->processOrder('TEST-007', [
             ['name' => 'Product A', 'price' => 25.00, 'quantity' => 1],
         ], 'admin');

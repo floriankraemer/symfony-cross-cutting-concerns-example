@@ -39,15 +39,15 @@ monolog:
 The services are configured to receive specific logger instances:
 
 ```yaml
-App\Business\OrderServiceProxy:
+App\Application\Orders\OrderServiceProxy:
     arguments:
         $logger: '@monolog.logger.proxy_pattern'
 
-App\Business\Decorators\OrderServiceLoggingDecorator:
+App\Application\Orders\Decorators\OrderServiceLoggingDecorator:
     arguments:
         $logger: '@monolog.logger.decorator_pattern'
 
-App\Business\Decorators\OrderServiceAuthorizationDecorator:
+App\Application\Orders\Decorators\OrderServiceAuthorizationDecorator:
     arguments:
         $logger: '@monolog.logger.authorization'
 

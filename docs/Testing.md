@@ -8,54 +8,76 @@ The application uses [PHPUnit 12](https://phpunit.de/) for testing, installed vi
 
 ## Test Statistics
 
-- **Total Tests:** 37
-- **Total Assertions:** 125+
+- **Total Tests:** 47
+- **Total Assertions:** 207
 - **Test Coverage:**
   - Unit Tests: 10 tests for `OrderService`
-  - Integration Tests: 27 tests for `OrderServiceProxy`, `OrderServiceAuthorizationDecorator`, and `OrderServiceLoggingDecorator`
+  - Integration Tests: 37 tests across proxy, decorator, and validation test classes
 
 ## Running Tests
 
-### Run All Tests
+### Using Make (recommended)
+
+```bash
+make test              # Run all tests
+make test-verbose      # Run with testdox output
+make test-unit         # Unit tests only
+make test-proxy        # Proxy pattern tests
+make test-decorator    # Decorator pattern tests
+make test-coverage     # With coverage report (requires Xdebug)
+make phpstan           # Static analysis (level 8)
+make ci                # Full CI check (install + test + phpstan)
+```
+
+### Using Docker directly
+
+```bash
+docker-compose exec php php bin/phpunit
+docker-compose exec php php bin/phpstan analyse
+```
+
+### On the host (without Docker)
+
 ```bash
 php bin/phpunit
+make host-test
 ```
 
 ### Run Tests for a Specific Class
+
 ```bash
 # Test OrderService only
-php bin/phpunit tests/Business/OrderServiceTest.php
+make test-unit
+# or: docker-compose exec php php bin/phpunit tests/Business/OrderServiceTest.php
 
 # Test Proxy pattern only
-php bin/phpunit tests/Business/OrderServiceProxyTest.php
+make test-proxy
 
 # Test Decorator pattern only
-php bin/phpunit tests/Business/OrderServiceLoggingDecoratorTest.php
+make test-decorator
 
-# Test Authorization Decorator only
-php bin/phpunit tests/Business/OrderServiceAuthorizationDecoratorTest.php
-```
-
-### Run Tests with Verbose Output
-```bash
-php bin/phpunit --verbose
+# Test input validation decorator
+docker-compose exec php php bin/phpunit tests/Decorators/OrderInputValidationDecoratorTest.php
 ```
 
 ### Run Tests with Code Coverage (requires Xdebug)
+
 ```bash
-php bin/phpunit --coverage-html coverage/
+make test-coverage
 ```
 
 ## Test Structure
 
 ```
 tests/
-├── bootstrap.php                                   # Test bootstrap file
-└── Business/                                       # Business logic tests
-    ├── OrderServiceTest.php                        # Unit tests (10 tests)
-    ├── OrderServiceProxyTest.php                   # Integration tests (9 tests)
-    ├── OrderServiceAuthorizationDecoratorTest.php  # Integration tests (8 tests)
-    └── OrderServiceLoggingDecoratorTest.php        # Integration tests (10 tests)
+├── bootstrap.php
+├── Business/
+│   ├── OrderServiceTest.php                        # Unit tests (10 tests)
+│   ├── OrderServiceProxyTest.php                   # Integration tests (9 tests)
+│   ├── OrderServiceAuthorizationDecoratorTest.php  # Integration tests (8 tests)
+│   └── OrderServiceLoggingDecoratorTest.php        # Integration tests (10 tests)
+└── Decorators/
+    └── OrderInputValidationDecoratorTest.php       # Integration tests (10 tests)
 ```
 
 ## Test Categories
@@ -299,30 +321,50 @@ This ensures each test starts with a clean state.
 
 These tests are designed to run in CI/CD pipelines:
 
-### GitHub Actions Example
-```yaml
-name: Tests
+### GitHub Actions
 
-on: [push, pull_request]
+The project includes [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) which runs PHPUnit and PHPStan inside Docker:
+
+```yaml
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
 
 jobs:
-  test:
+  quality:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
+      - name: Build and start PHP container
+        run: |
+          docker compose build
+          docker compose up -d
       - name: Install dependencies
-        run: composer install
-      - name: Run tests
-        run: php bin/phpunit
+        run: docker compose exec -T php composer install --no-interaction --prefer-dist
+      - name: PHPUnit
+        run: docker compose exec -T php php bin/phpunit
+      - name: PHPStan
+        run: docker compose exec -T php php bin/phpstan analyse --no-progress
 ```
 
+Run the same checks locally with `make ci`.
+
 ### GitLab CI Example
+
 ```yaml
 test:
-  stage: test
+  image: docker/compose:latest
+  services:
+    - docker:dind
   script:
-    - composer install
-    - php bin/phpunit
+    - docker-compose build
+    - docker-compose up -d
+    - docker-compose exec -T php composer install
+    - docker-compose exec -T php php bin/phpunit
+    - docker-compose exec -T php php bin/phpstan analyse --no-progress
 ```
 
 ## Common Test Scenarios

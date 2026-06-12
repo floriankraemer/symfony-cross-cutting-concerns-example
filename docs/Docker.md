@@ -78,7 +78,7 @@ make order PATTERN=proxy ID=ORD-12345
 docker-compose exec php php bin/console app:process-order --help
 ```
 
-### Testing
+### Testing & Quality
 
 ```bash
 make test                  # Run all tests
@@ -87,6 +87,8 @@ make test-proxy           # Run proxy pattern tests
 make test-decorator       # Run decorator pattern tests
 make test-verbose         # Run with detailed output
 make test-coverage        # Run with coverage report (requires Xdebug)
+make phpstan              # Run PHPStan static analysis
+make ci                   # Full CI check (install + test + phpstan)
 ```
 
 ### Viewing Logs
@@ -117,9 +119,9 @@ make demo               # Run complete demo (both patterns + tests)
 
 ### Dockerfile
 
-The Dockerfile creates a lightweight PHP 8.2 Alpine Linux image with:
+The Dockerfile creates a lightweight PHP 8.5 Alpine Linux image with:
 
-- **Base Image:** `php:8.2-cli-alpine`
+- **Base Image:** `php:8.5-cli-alpine`
 - **PHP Extensions:** PDO, OPcache
 - **Tools:** Git, Composer, Make
 - **Working Directory:** `/app`
@@ -317,25 +319,34 @@ Modify the Dockerfile to copy code instead of using volumes:
 
 ### GitHub Actions
 
-```yaml
-name: Docker Tests
+See [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) for the full pipeline. It runs PHPUnit and PHPStan inside the PHP container:
 
-on: [push, pull_request]
+```yaml
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
 
 jobs:
-  test:
+  quality:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
-      - name: Build Docker image
-        run: docker-compose build
-      - name: Start containers
-        run: docker-compose up -d
+      - uses: actions/checkout@v4
+      - name: Build and start PHP container
+        run: |
+          docker compose build
+          docker compose up -d
       - name: Install dependencies
-        run: docker-compose exec -T php composer install
-      - name: Run tests
-        run: docker-compose exec -T php php bin/phpunit
+        run: docker compose exec -T php composer install --no-interaction --prefer-dist
+      - name: PHPUnit
+        run: docker compose exec -T php php bin/phpunit
+      - name: PHPStan
+        run: docker compose exec -T php php bin/phpstan analyse --no-progress
 ```
+
+Run the same checks locally with `make ci`.
 
 ### GitLab CI
 
@@ -349,6 +360,7 @@ test:
     - docker-compose up -d
     - docker-compose exec -T php composer install
     - docker-compose exec -T php php bin/phpunit
+    - docker-compose exec -T php php bin/phpstan analyse --no-progress
 ```
 
 ## Advanced Usage

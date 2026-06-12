@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+env:
+  PHP_VERSION: '8.5'
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and start PHP ${{ env.PHP_VERSION }} container
+        run: |
+          docker compose build --build-arg PHP_VERSION=${{ env.PHP_VERSION }}
+          docker compose up -d
+
+      - name: Verify PHP version
+        run: |
+          docker compose exec -T php php -r "
+          if (!str_starts_with(PHP_VERSION, '${{ env.PHP_VERSION }}.')) {
+              fwrite(STDERR, 'Expected PHP ${{ env.PHP_VERSION }}, got ' . PHP_VERSION . PHP_EOL);
+              exit(1);
+          }
+          echo 'PHP ' . PHP_VERSION . PHP_EOL;
+          "
+
+      - name: Install dependencies
+        run: docker compose exec -T php composer install --no-interaction --prefer-dist
+
+      - name: PHPUnit
+        run: docker compose exec -T php php bin/phpunit
+
+      - name: PHPStan
+        run: docker compose exec -T php php bin/phpstan analyse --no-progress

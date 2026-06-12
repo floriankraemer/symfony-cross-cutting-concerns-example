@@ -1,4 +1,4 @@
-.PHONY: help build up down restart shell test order-proxy order-decorator logs clean install
+.PHONY: help build up down restart shell test phpstan ci order-proxy order-decorator logs clean install
 
 # Colors for output
 BLUE := \033[0;34m
@@ -81,6 +81,13 @@ test-coverage: ## Run tests with coverage report
 test-verbose: ## Run tests with verbose output
 	@echo "$(BLUE)Running tests (verbose)...$(NC)"
 	docker-compose exec php php bin/phpunit --testdox
+
+phpstan: ## Run PHPStan static analysis
+	@echo "$(BLUE)Running PHPStan...$(NC)"
+	docker-compose exec php php bin/phpstan analyse
+
+ci: install test phpstan ## Run full CI checks (install, tests, PHPStan)
+	@echo "$(GREEN)✓ All CI checks passed$(NC)"
 
 ##@ Benchmarking
 

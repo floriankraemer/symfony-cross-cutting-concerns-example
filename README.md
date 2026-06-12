@@ -1,106 +1,113 @@
 # Symfony Cross-Cutting Concerns Demo
 
-A demonstration application showing how to implement cross-cutting concerns (logging, validation, monitoring) using the **Proxy** and **Decorator** design patterns in Symfony.
+A demonstration application that shows why large classes, especially controllers, (or equally bloated service classes) are a problem — and how to refactor them.
+
+In many Symfony projects, a single controller or service gradually accumulates responsibilities: it validates input, checks authorization, writes logs, measures performance, and still tries to contain the actual business logic. That violates **separation of concerns**: infrastructure code (logging, security, monitoring) gets tangled with domain code (processing an order), making the class hard to read, hard to test in isolation, and painful to change. Add a new cross-cutting requirement and you edit the same giant method again.
+
+This repo starts from that anti-pattern in `MessyOrderService` — one class doing everything — then refactors the same behaviour using the **Proxy** and **Decorator** patterns. Each pattern extracts cross-cutting concerns (logging, validation, authorization, monitoring) into dedicated, composable layers while keeping the core `OrderService` focused on business logic alone. The result is code that is easier to maintain, reuse, and extend without modifying the heart of your application.
 
 ## Quick Start
 
-### 1. Install Dependencies
+### Option 1: Docker (recommended)
 
 ```bash
-composer install
+# Complete setup: build, start, install, demo both patterns, run tests
+make quick-start
 ```
 
-### 2. Run Examples
+### Option 2: Step by step
+
+```bash
+make build
+make up
+make install
+```
 
 #### Proxy Pattern
+
 ```bash
-php bin/console app:process-order --pattern=proxy
+make order-proxy
+# or: docker-compose exec php php bin/console app:process-order --pattern=proxy
 ```
 
 #### Decorator Pattern
 
 ```bash
-php bin/console app:process-order --pattern=decorator
+make order-decorator
+# or: docker-compose exec php php bin/console app:process-order --pattern=decorator
 ```
 
 #### Custom Order ID and User
 
 ```bash
-php bin/console app:process-order --pattern=decorator --order-id=ORD-12345 --user-id=admin
+make order PATTERN=decorator ID=ORD-12345
+docker-compose exec php php bin/console app:process-order --pattern=decorator --order-id=ORD-12345 --user-id=admin
 ```
 
 #### Try Authorization (Unauthorized User)
 
 ```bash
-php bin/console app:process-order --pattern=decorator --user-id=hacker
+docker-compose exec php php bin/console app:process-order --pattern=decorator --user-id=hacker
 # This will fail with an authorization error
 ```
 
 ### 3. View Logs
 
 ```bash
-# View all logs
-ls -lah var/log/
-
-# View proxy pattern logs
+make logs
+# or view individual files:
 cat var/log/proxy_pattern.log
-
-# View decorator pattern logs
 cat var/log/decorator_pattern.log
-
-# View main application logs
 cat var/log/dev.log
-
-# Follow logs in real-time
-tail -f var/log/decorator_pattern.log
+make logs-tail
 ```
 
-### 4. Run Tests
+### 4. Run Tests & Static Analysis
 
 ```bash
-# Run all tests (37 tests, 125+ assertions)
-php bin/phpunit
-
-# Run specific test class
-php bin/phpunit tests/Business/OrderServiceTest.php
-
-# Run tests with verbose output
-php bin/phpunit --verbose
+make test       # PHPUnit (47 tests)
+make phpstan    # PHPStan level 8
+make ci         # Full CI pipeline locally
 ```
 
 ### 5. Run Benchmarks
 
 ```bash
-# Run performance benchmarks
 make benchmark
-# or: vendor/bin/phpbench run --report=aggregate
-
-# Compare Proxy vs Decorator performance
 make benchmark-detailed
+```
+
+### Host (without Docker)
+
+```bash
+make host-install
+make host-test
+make host-order PATTERN=proxy
+make host-benchmark
 ```
 
 ## What This Demonstrates
 
 ### Cross-Cutting Concerns
 
-- ✅ **Authorization** - User access control with Symfony Security (voters & roles)
-- ✅ **Logging** - Structured logging with separate channels
-- ✅ **Validation** - Input validation before processing
-- ✅ **Monitoring** - Performance tracking and metrics
-- ✅ **Error Handling** - Comprehensive exception handling
+- **Authorization** — User access control with Symfony Security (voters & roles)
+- **Logging** — Structured logging with separate channels
+- **Validation** — Input validation before processing
+- **Monitoring** — Performance tracking and metrics
+- **Error Handling** — Comprehensive exception handling
 
 ### Design Patterns
 
-- ✅ **Proxy Pattern** - Controls access, lazy loading, pre/post processing
-- ✅ **Decorator Pattern** - Enhances behavior, chainable, flexible composition
+- **Proxy Pattern** — Controls access, lazy loading, pre/post processing
+- **Decorator Pattern** — Enhances behavior, chainable, flexible composition
 
 ### Symfony Integration
 
-- ✅ **Symfony Security** - Role-based access control with voters
-- ✅ **Monolog** - Multi-channel logging system
-- ✅ **Console Commands** - Interactive CLI with styled output
-- ✅ **Dependency Injection** - Service configuration with specific loggers
-- ✅ **Best Practices** - PSR-3 logging, structured data, proper error handling
+- **Symfony Security** — Role-based access control with voters
+- **Monolog** — Multi-channel logging system
+- **Console Commands** — Interactive CLI with styled output
+- **Dependency Injection** — Service configuration with specific loggers
+- **Best Practices** — PSR-3 logging, structured data, proper error handling
 
 ## Project Structure
 
@@ -108,113 +115,104 @@ make benchmark-detailed
 symfony-cross-cutting-concerns/
 ├── config/
 │   ├── packages/
-│   │   ├── monolog.yaml          # Logging configuration
+│   │   ├── monolog.yaml
+│   │   ├── security.yaml
 │   │   └── ...
-│   └── services.yaml              # Service definitions with loggers
-├── benchmarks/                    # Performance benchmarks
-│   └── PatternComparisonBench.php # PHPBench benchmarks
-├── docs/                          # Documentation
-│   ├── PATTERNS.md                # Pattern comparison & guide
-│   ├── LOGGING.md                 # Logging documentation
-│   ├── TESTING.md                 # Testing documentation
-│   ├── BENCHMARKS.md              # Performance benchmarking
-│   └── DOCKER.md                  # Docker setup guide
+│   └── services.yaml
+├── benchmarks/
+│   └── PatternComparisonBench.php
+├── docs/
+│   ├── README.md
+│   ├── Patterns.md
+│   ├── Logging.md
+│   ├── Authorization.md
+│   ├── Symfony-Security-Implementation.md
+│   ├── Testing.md
+│   ├── Benchmarks.md
+│   └── Docker.md
 ├── src/
-│   ├── Attribute/
-│   │   └── RequiresAuthorization.php  # Authorization attribute
-│   ├── Business/                  # Business logic layer
-│   │   ├── OrderServiceInterface.php
-│   │   ├── OrderService.php       # Core service (no concerns)
-│   │   ├── OrderServiceProxy.php  # Proxy implementation (with auth)
-│   │   ├── OrderServiceAuthorizationDecorator.php  # Authorization decorator
-│   │   └── OrderServiceLoggingDecorator.php  # Logging decorator
-│   ├── Command/
-│   │   └── ProcessOrderCommand.php  # Console command
+│   ├── Application/
+│   │   ├── Orders/
+│   │   │   ├── OrderServiceInterface.php
+│   │   │   ├── OrderService.php
+│   │   │   ├── OrderServiceProxy.php
+│   │   │   └── Decorators/
+│   │   │       ├── OrderServiceAuthorizationDecorator.php
+│   │   │       ├── OrderServiceLoggingDecorator.php
+│   │   │       └── OrderInputValidationDecorator.php
+│   │   └── UserAuthenticationInterface.php
+│   ├── Infrastructure/
+│   │   ├── UserAuthenticationService.php
+│   │   └── Security/Voter/OrderProcessingVoter.php
+│   ├── Presentation/
+│   │   └── Command/ProcessOrderCommand.php
 │   └── Kernel.php
-├── tests/                         # Test suite
+├── tests/
 │   ├── Business/
-│   │   ├── OrderServiceTest.php                        # Unit tests
-│   │   ├── OrderServiceProxyTest.php                   # Proxy integration tests
-│   │   ├── OrderServiceAuthorizationDecoratorTest.php  # Authorization tests
-│   │   └── OrderServiceLoggingDecoratorTest.php        # Logging decorator tests
+│   │   ├── OrderServiceTest.php
+│   │   ├── OrderServiceProxyTest.php
+│   │   ├── OrderServiceAuthorizationDecoratorTest.php
+│   │   └── OrderServiceLoggingDecoratorTest.php
+│   ├── Decorators/
+│   │   └── OrderInputValidationDecoratorTest.php
 │   └── bootstrap.php
-├── var/log/                       # Log files (generated)
-│   ├── dev.log                    # Main application logs
-│   ├── proxy_pattern.log          # Proxy pattern logs
-│   ├── decorator_pattern.log      # Decorator pattern logs (logging)
-│   └── authorization.log          # Authorization logs
-├── Dockerfile                     # Docker configuration
-├── docker-compose.yml             # Docker Compose setup
-├── Makefile                       # Convenient make commands
-└── README.md                      # This file
+├── var/log/
+├── Dockerfile
+├── docker-compose.yml
+├── Makefile
+└── README.md
 ```
 
 ## Documentation
 
-- **[PATTERNS.md](docs/PATTERNS.md)** - Comprehensive guide to Proxy vs Decorator patterns
-- **[LOGGING.md](docs/LOGGING.md)** - Detailed logging configuration and best practices
-- **[TESTING.md](docs/TESTING.md)** - Complete testing guide with 27 tests
-- **[BENCHMARKS.md](docs/BENCHMARKS.md)** - Performance benchmarks comparing both patterns
-- **[DOCKER.md](docs/DOCKER.md)** - Docker setup and Makefile commands
+- **[docs/README.md](docs/README.md)** — Documentation index
+- **[docs/Patterns.md](docs/Patterns.md)** — Proxy vs Decorator patterns guide
+- **[docs/Logging.md](docs/Logging.md)** — Logging configuration and best practices
+- **[docs/Authorization.md](docs/Authorization.md)** — Symfony Security authorization
+- **[docs/Symfony-Security-Implementation.md](docs/Symfony-Security-Implementation.md)** — Security implementation summary
+- **[docs/Testing.md](docs/Testing.md)** — Testing guide (47 tests)
+- **[docs/Benchmarks.md](docs/Benchmarks.md)** — Performance benchmarks
+- **[docs/Docker.md](docs/Docker.md)** — Docker setup and Makefile commands
 
 ## Key Features
 
-### Proxy Pattern Implementation
+### Proxy Pattern Implementation Example
+
 - Lazy initialization of real service
-- **Symfony Security authorization** with roles and voters (same as decorator)
+- Symfony Security authorization with roles and voters
 - Pre-processing validation
 - Access control using `AuthorizationCheckerInterface`
 - Separate logging channel (`proxy_pattern`)
-- **9 integration tests** covering all functionality
 
-### Decorator Pattern Implementation
-- **Two specialized decorators that can be chained:**
-  - **Authorization Decorator** - User access control with Symfony Security (voters & roles)
-  - **Logging Decorator** - Performance monitoring and logging
+### Decorator Pattern Implementation Example
+
+- Specialized decorators that can be chained:
+  - **Authorization Decorator** — User access control with Symfony Security
+  - **Logging Decorator** — Performance monitoring and logging
+  - **Input Validation Decorator** — Order input validation
 - Wraps existing service instances
 - Performance monitoring with execution time
-- Enhanced validation
-- Chainable design (Authorization → Logging)
+- Chainable design (Authorization → Logging → Validation)
 - Separate logging channels (`authorization`, `decorator_pattern`)
-- **18 integration tests** ensuring correctness
-
-### Core Business Logic
-- Clean separation of concerns
-- Pure business logic without cross-cutting concerns
-- **10 unit tests** with 100% coverage
-
-### Console Command
-- Choose pattern at runtime (`--pattern=proxy|decorator`)
-- Custom order IDs (`--order-id=ORD-12345`)
-- **User authorization** (`--user-id=user-123` or `--user-id=admin`)
-- Styled, user-friendly output
-- Helpful information about log locations
-- Authorization error demonstration
-
-### Testing
-- **37 comprehensive tests** (10 unit + 27 integration)
-- **125+ assertions** covering all scenarios
-- PHPUnit 12 with modern mocking patterns
-- Authorization test coverage
-- Fast execution (< 150ms total)
 
 ### Benchmarking
-- **12 performance benchmarks** comparing Proxy vs Decorator
-- Execution time analysis (Proxy ~15-30% faster)
-- Memory usage comparison (both patterns efficient)
-- Real-world performance insights
-- PHPBench integration for accurate measurements
+
+- Performance benchmarks comparing Proxy vs Decorator
+- Execution time analysis (Proxy ~15–30% faster)
+- Memory usage comparison
+- PHPBench integration
 
 ## Technologies
 
-- **PHP 8.2+**
-- **Symfony 7.3**
-- **Symfony Security Bundle** - Role-based access control
-- **Monolog** - Logging library
-- **PHPUnit 12** - Testing framework
-- **PHPBench 1.4** - Performance benchmarking
-- **Docker & Docker Compose** - Containerization
-- **PSR-3** - Logger Interface
+- **PHP 8.5+**
+- **Symfony 8.0**
+- **Symfony Security Bundle** — Role-based access control
+- **Monolog** — Logging library
+- **PHPUnit 12** — Testing framework
+- **PHPStan 2** — Static analysis
+- **PHPBench 1.4** — Performance benchmarking
+- **Docker & Docker Compose** — Containerization
+- **PSR-3** — Logger Interface
 
 ## Example Output
 
@@ -231,23 +229,23 @@ Using: decorator pattern
 
 Order Items:
 ------------
- ----------- -------- ---------- ---------- 
-  Product     Price    Quantity   Subtotal  
- ----------- -------- ---------- ---------- 
-  Product A   $29.99   2          $59.98    
-  Product B   $15.50   1          $15.50    
-  Product C   $99.99   1          $99.99    
- ----------- -------- ---------- ---------- 
+ ----------- -------- ---------- ----------
+  Product     Price    Quantity   Subtotal
+ ----------- -------- ---------- ----------
+  Product A   $29.99   2          $59.98
+  Product B   $15.50   1          $15.50
+  Product C   $99.99   1          $99.99
+ ----------- -------- ---------- ----------
 
  [OK] Order processed successfully!
 
- ---------------- --------------- 
-  Order ID         ORD-12345      
-  Status           processed      
-  Total            $175.47        
-  Execution Time   0.33ms         
-  Pattern Used     Decorator      
- ---------------- --------------- 
+ ---------------- ---------------
+  Order ID         ORD-12345
+  Status           processed
+  Total            $175.47
+  Execution Time   0.33ms
+  Pattern Used     Decorator
+ ---------------- ---------------
 ```
 
 ### Log Output (Decorator Pattern)
@@ -271,10 +269,12 @@ Order Items:
 - [Symfony Logging Documentation](https://symfony.com/doc/current/logging.html)
 - [Symfony Console Commands](https://symfony.com/doc/current/console.html)
 - [Symfony Service Container](https://symfony.com/doc/current/service_container.html)
+- [Symfony Security](https://symfony.com/doc/current/security.html)
 
 ## Contributing
 
 This is a demo/educational project. Feel free to:
+
 - Experiment with the code
 - Add new patterns
 - Enhance logging
@@ -283,8 +283,3 @@ This is a demo/educational project. Feel free to:
 ## License
 
 This project is for educational purposes.
-
----
-
-**Made with ❤️ to demonstrate design patterns and Symfony best practices**
-

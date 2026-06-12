@@ -12,11 +12,11 @@ Both patterns share the same Symfony Security infrastructure:
    - In-memory user provider with predefined users
    - Users have roles: `ROLE_USER`, `ROLE_ORDER_PROCESSOR`, `ROLE_ADMIN`
 
-2. **Security Voter** (`src/Security/Voter/OrderProcessingVoter.php`)
+2. **Security Voter** (`src/Infrastructure/Security/Voter/OrderProcessingVoter.php`)
    - Custom voter checking for `PROCESS_ORDER` permission
    - Grants access if user has `ROLE_ORDER_PROCESSOR`
 
-3. **User Authentication Service** (`src/Service/UserAuthenticationService.php`)
+3. **User Authentication Service** (`src/Infrastructure/UserAuthenticationService.php`)
    - Helper service for CLI command authentication
    - Programmatically authenticates users with roles
 

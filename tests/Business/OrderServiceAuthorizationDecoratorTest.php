@@ -32,16 +32,16 @@ class OrderServiceAuthorizationDecoratorTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->logger = $this->createMock(LoggerInterface::class);
-        $this->authorizationChecker = $this->createMock(AuthorizationCheckerInterface::class);
-        $this->userAuthService = $this->createMock(UserAuthenticationService::class);
+        $this->logger = $this->createStub(LoggerInterface::class);
+        $this->authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
+        $this->userAuthService = $this->createStub(UserAuthenticationService::class);
         $this->innerService = new OrderService();
     }
 
     public function testProcessOrderAllowsAuthorizedUser(): void
     {
-        // Mock Symfony Security to grant access
-        $this->authorizationChecker->expects($this->once())
+        $authorizationChecker = $this->createMock(AuthorizationCheckerInterface::class);
+        $authorizationChecker->expects($this->once())
             ->method('isGranted')
             ->with('PROCESS_ORDER')
             ->willReturn(true);
@@ -54,7 +54,7 @@ class OrderServiceAuthorizationDecoratorTest extends TestCase
 
         $decorator = new OrderServiceAuthorizationDecorator(
             $this->innerService,
-            $this->authorizationChecker,
+            $authorizationChecker,
             $this->userAuthService,
             $this->logger
         );
@@ -73,15 +73,15 @@ class OrderServiceAuthorizationDecoratorTest extends TestCase
 
     public function testProcessOrderAllowsAdminUser(): void
     {
-        // Mock Symfony Security to grant access for admin
-        $this->authorizationChecker->expects($this->once())
+        $authorizationChecker = $this->createMock(AuthorizationCheckerInterface::class);
+        $authorizationChecker->expects($this->once())
             ->method('isGranted')
             ->with('PROCESS_ORDER')
             ->willReturn(true);
 
         $decorator = new OrderServiceAuthorizationDecorator(
             $this->innerService,
-            $this->authorizationChecker,
+            $authorizationChecker,
             $this->userAuthService,
             $this->logger
         );
@@ -96,13 +96,14 @@ class OrderServiceAuthorizationDecoratorTest extends TestCase
 
     public function testProcessOrderDeniesUnauthorizedUser(): void
     {
-        // Mock Symfony Security to deny access
-        $this->authorizationChecker->expects($this->once())
+        $authorizationChecker = $this->createMock(AuthorizationCheckerInterface::class);
+        $authorizationChecker->expects($this->once())
             ->method('isGranted')
             ->with('PROCESS_ORDER')
             ->willReturn(false);
 
-        $this->logger->expects($this->once())
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
             ->method('error')
             ->with(
                 $this->stringContains('Access denied'),
@@ -113,9 +114,9 @@ class OrderServiceAuthorizationDecoratorTest extends TestCase
 
         $decorator = new OrderServiceAuthorizationDecorator(
             $this->innerService,
-            $this->authorizationChecker,
+            $authorizationChecker,
             $this->userAuthService,
-            $this->logger
+            $logger
         );
 
         $this->expectException(AccessDeniedException::class);
@@ -242,14 +243,15 @@ class OrderServiceAuthorizationDecoratorTest extends TestCase
 
     public function testUnauthorizedUserDifferentFromAllowedList(): void
     {
-        $this->authorizationChecker->expects($this->once())
+        $authorizationChecker = $this->createMock(AuthorizationCheckerInterface::class);
+        $authorizationChecker->expects($this->once())
             ->method('isGranted')
             ->with('PROCESS_ORDER')
             ->willReturn(false);
 
         $decorator = new OrderServiceAuthorizationDecorator(
             $this->innerService,
-            $this->authorizationChecker,
+            $authorizationChecker,
             $this->userAuthService,
             $this->logger
         );

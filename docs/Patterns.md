@@ -20,7 +20,7 @@ We have a simple `OrderService` that processes orders. Instead of cluttering the
 
 ## Pattern 1: Proxy Pattern
 
-**Location:** `src/Business/OrderServiceProxy.php`
+**Location:** `src/Application/Orders/OrderServiceProxy.php`
 
 ### Key Characteristics:
 
@@ -52,9 +52,10 @@ php bin/console app:process-order --pattern=proxy
 
 ## Pattern 2: Decorator Pattern
 
-**Locations:** 
-- `src/Business/OrderServiceAuthorizationDecorator.php` - Authorization
-- `src/Business/OrderServiceLoggingDecorator.php` - Logging & Monitoring
+**Locations:**
+- `src/Application/Orders/Decorators/OrderServiceAuthorizationDecorator.php` — Authorization
+- `src/Application/Orders/Decorators/OrderServiceLoggingDecorator.php` — Logging & Monitoring
+- `src/Application/Orders/Decorators/OrderInputValidationDecorator.php` — Input validation
 
 ### Key Characteristics:
 
@@ -105,7 +106,7 @@ php bin/console app:process-order --pattern=decorator
 
 Both patterns add the following concerns to the order processing:
 
-1. **Authorization**: User access control (see [LOGGING.md](LOGGING.md) for details)
+1. **Authorization**: User access control (see [Authorization.md](Authorization.md) for details)
    - **Both patterns use Symfony Security** with the same infrastructure:
      - Uses `AuthorizationCheckerInterface` and `OrderProcessingVoter`
      - Role-based access control: `ROLE_ORDER_PROCESSOR` required
@@ -128,19 +129,21 @@ Both patterns add the following concerns to the order processing:
 
 ```
 src/
-├── Business/
-│   ├── OrderServiceInterface.php           # Contract for all implementations
-│   ├── OrderService.php                    # Core business logic (no concerns)
-│   ├── OrderServiceProxy.php               # Proxy pattern (Symfony Security auth)
-│   ├── OrderServiceAuthorizationDecorator.php  # Authorization decorator (Symfony Security)
-│   └── OrderServiceLoggingDecorator.php    # Logging decorator
-├── Security/
-│   └── Voter/
-│       └── OrderProcessingVoter.php        # Symfony Security Voter (shared by both patterns)
-├── Service/
-│   └── UserAuthenticationService.php       # Helper for CLI authentication (shared by both patterns)
-└── Command/
-    └── ProcessOrderCommand.php             # Console command to demo both patterns
+├── Application/
+│   ├── Orders/
+│   │   ├── OrderServiceInterface.php
+│   │   ├── OrderService.php
+│   │   ├── OrderServiceProxy.php
+│   │   └── Decorators/
+│   │       ├── OrderServiceAuthorizationDecorator.php
+│   │       ├── OrderServiceLoggingDecorator.php
+│   │       └── OrderInputValidationDecorator.php
+│   └── UserAuthenticationInterface.php
+├── Infrastructure/
+│   ├── UserAuthenticationService.php
+│   └── Security/Voter/OrderProcessingVoter.php
+└── Presentation/
+    └── Command/ProcessOrderCommand.php
 ```
 
 ## Running the Examples
@@ -186,7 +189,7 @@ tail -f var/log/dev.log
 tail -f var/log/proxy_pattern.log var/log/decorator_pattern.log
 ```
 
-See [LOGGING.md](LOGGING.md) for comprehensive logging documentation.
+See [Logging.md](Logging.md) for comprehensive logging documentation.
 
 ## Which Pattern Should You Choose?
 
@@ -207,30 +210,24 @@ See [LOGGING.md](LOGGING.md) for comprehensive logging documentation.
 Both patterns work seamlessly with Symfony's dependency injection:
 
 ```yaml
-# config/services.yaml
+# config/services.yaml (excerpt)
 
 services:
-    # Base service
-    App\Business\OrderService: ~
+    App\Application\Orders\OrderServiceProxy:
+        arguments:
+            $logger: '@monolog.logger.proxy_pattern'
+            $authorizationChecker: '@security.authorization_checker'
+            $userAuthService: '@App\Application\UserAuthenticationInterface'
 
-    # Using Proxy
-    app.order_service.proxy:
-        class: App\Business\OrderServiceProxy
+    App\Application\Orders\Decorators\OrderServiceAuthorizationDecorator:
         arguments:
-            $logger: '@logger'
-
-    # Using Decorator (chained)
-    app.order_service.decorated:
-        class: App\Business\Decorators\OrderServiceLoggingDecorator
-        arguments:
-            $innerService: '@app.order_service.authorized'
-            $logger: '@monolog.logger.decorator_pattern'
-    
-    app.order_service.authorized:
-        class: App\Business\Decorators\OrderServiceAuthorizationDecorator
-        arguments:
-            $innerService: '@App\Business\OrderService'
+            $authorizationChecker: '@security.authorization_checker'
+            $userAuthService: '@App\Application\UserAuthenticationInterface'
             $logger: '@monolog.logger.authorization'
+
+    App\Application\Orders\Decorators\OrderServiceLoggingDecorator:
+        arguments:
+            $logger: '@monolog.logger.decorator_pattern'
 ```
 
 ## Further Reading

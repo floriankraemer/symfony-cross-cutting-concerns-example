@@ -30,20 +30,21 @@ class OrderServiceLoggingDecoratorTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->logger = $this->createMock(LoggerInterface::class);
+        $this->logger = $this->createStub(LoggerInterface::class);
         $this->innerService = new OrderService();
     }
 
     public function testProcessOrderLogsStartAndCompletion(): void
     {
         $logMessages = [];
-        $this->logger->expects($this->exactly(2))
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->exactly(2))
             ->method('info')
             ->willReturnCallback(function ($message) use (&$logMessages) {
                 $logMessages[] = $message;
             });
 
-        $decorator = new OrderServiceLoggingDecorator($this->innerService, $this->logger);
+        $decorator = new OrderServiceLoggingDecorator($this->innerService, $logger);
         $decorator->processOrder('TEST-001', [
             ['name' => 'Product A', 'price' => 10.00, 'quantity' => 1],
         ], 'user-123');
@@ -118,7 +119,8 @@ class OrderServiceLoggingDecoratorTest extends TestCase
 
     public function testProcessOrderLogsWithContext(): void
     {
-        $this->logger->expects($this->exactly(2))
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->exactly(2))
             ->method('info')
             ->willReturnCallback(function ($message, $context) {
                 if (str_contains($message, 'Starting')) {
@@ -136,7 +138,7 @@ class OrderServiceLoggingDecoratorTest extends TestCase
                 }
             });
 
-        $decorator = new OrderServiceLoggingDecorator($this->innerService, $this->logger);
+        $decorator = new OrderServiceLoggingDecorator($this->innerService, $logger);
         $decorator->processOrder('TEST-006', [
             ['name' => 'Product A', 'price' => 10.00, 'quantity' => 1],
             ['name' => 'Product B', 'price' => 20.00, 'quantity' => 1],
@@ -169,7 +171,8 @@ class OrderServiceLoggingDecoratorTest extends TestCase
             ->method('processOrder')
             ->willThrowException(new \InvalidArgumentException('Test exception'));
 
-        $this->logger->expects($this->once())
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
             ->method('error')
             ->with(
                 $this->stringContains('Order processing failed'),
@@ -180,7 +183,7 @@ class OrderServiceLoggingDecoratorTest extends TestCase
                 })
             );
 
-        $decorator = new OrderServiceLoggingDecorator($mockInnerService, $this->logger);
+        $decorator = new OrderServiceLoggingDecorator($mockInnerService, $logger);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Test exception');
