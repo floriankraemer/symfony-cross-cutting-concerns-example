@@ -19,7 +19,10 @@ interface UserAuthenticationInterface
      * @param string $userId The user identifier (e.g., 'user-123', 'admin')
      * @param array<int, string> $roles The roles to assign to this user
      */
-    public function authenticateUser(string $userId, array $roles = ['ROLE_USER', 'ROLE_ORDER_PROCESSOR']): void;
+    public function authenticateUser(
+        string $userId,
+        array $roles = ['ROLE_USER', 'ROLE_ORDER_PROCESSOR']
+    ): void;
 
     /**
      * Get the current authenticated user ID

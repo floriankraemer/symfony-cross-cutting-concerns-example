@@ -56,7 +56,9 @@
         ],
         "post-update-cmd": [
             "@auto-scripts"
-        ]
+        ],
+        "phpcs": "phpcs",
+        "phpcbf": "phpcbf"
     },
     "conflict": {
         "symfony/symfony": "*"

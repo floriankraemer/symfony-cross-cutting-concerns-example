@@ -9,6 +9,9 @@ RUN apk add --no-cache \
     bash \
     make
 
+# Mounted workspace files are owned by the host user; allow git for Composer/Symfony
+RUN git config --global --add safe.directory /app
+
 # PDO and OPcache are bundled in the official PHP 8.5 image
 
 # Install Composer
@@ -35,4 +38,3 @@ RUN mkdir -p var/cache var/log && \
 
 # Set default command
 CMD ["php", "bin/console", "app:process-order", "--help"]
-

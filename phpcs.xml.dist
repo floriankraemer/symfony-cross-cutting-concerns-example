@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<ruleset name="SymfonyCrossCuttingConcerns">
+    <description>PHP_CodeSniffer rules for this project</description>
+
+    <file>src</file>
+    <file>tests</file>
+    <file>benchmarks</file>
+
+    <arg name="basepath" value="."/>
+    <arg name="extensions" value="php"/>
+    <arg name="parallel" value="8"/>
+    <arg value="p"/>
+    <arg value="s"/>
+    <arg name="colors"/>
+
+    <config name="php_version" value="80500"/>
+
+    <rule ref="PSR12"/>
+</ruleset>

@@ -40,15 +40,15 @@ make benchmark-memory
 ### Using Docker directly
 
 ```bash
-docker-compose exec php vendor/bin/phpbench run benchmarks --report=aggregate
-docker-compose exec php vendor/bin/phpbench run benchmarks --report=default
+docker-compose exec php php bin/phpbench run --report=aggregate
+docker-compose exec php php bin/phpbench run --report=default
 ```
 
 ### On the host (without Docker)
 
 ```bash
 make host-benchmark
-# or: vendor/bin/phpbench run benchmarks --report=aggregate
+# or: php bin/phpbench run --report=aggregate
 ```
 
 ## What Gets Benchmarked
@@ -77,7 +77,7 @@ Benchmarks are not part of the default CI pipeline (see [`.github/workflows/ci.y
 
 ```yaml
 - name: PHPBench
-  run: docker compose exec -T php vendor/bin/phpbench run benchmarks --report=aggregate
+  run: docker compose exec -T php php bin/phpbench run --report=aggregate
 ```
 
 ## Further Reading

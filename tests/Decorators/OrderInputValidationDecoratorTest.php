@@ -41,7 +41,7 @@ class OrderInputValidationDecoratorTest extends TestCase
             ->method('warning')
             ->with($this->stringContains('Invalid order ID'));
 
-        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $logger);
+        $decorator = new OrderInputValidationDecorator($this->innerService, $logger);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Order ID must be a non-empty string');
@@ -58,7 +58,7 @@ class OrderInputValidationDecoratorTest extends TestCase
             ->method('warning')
             ->with($this->stringContains('Invalid user ID'));
 
-        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $logger);
+        $decorator = new OrderInputValidationDecorator($this->innerService, $logger);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('User ID must be a non-empty string');
@@ -75,7 +75,7 @@ class OrderInputValidationDecoratorTest extends TestCase
             ->method('warning')
             ->with($this->stringContains('Invalid items array'));
 
-        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $logger);
+        $decorator = new OrderInputValidationDecorator($this->innerService, $logger);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Items must be a non-empty array');
@@ -90,7 +90,7 @@ class OrderInputValidationDecoratorTest extends TestCase
             ->method('warning')
             ->with($this->stringContains('Invalid price in item'));
 
-        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $logger);
+        $decorator = new OrderInputValidationDecorator($this->innerService, $logger);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('must have a valid numeric price');
@@ -107,7 +107,7 @@ class OrderInputValidationDecoratorTest extends TestCase
             ->method('warning')
             ->with($this->stringContains('Negative price not allowed'));
 
-        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $logger);
+        $decorator = new OrderInputValidationDecorator($this->innerService, $logger);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('cannot have a negative price');
@@ -142,7 +142,7 @@ class OrderInputValidationDecoratorTest extends TestCase
                 $logCalls[] = $message;
             });
 
-        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $this->logger);
+        $decorator = new OrderInputValidationDecorator($this->innerService, $this->logger);
 
         $result = $decorator->processOrder('TEST-006', [
             ['name' => 'Product A', 'price' => 10.00, 'quantity' => 2],
@@ -182,7 +182,7 @@ class OrderInputValidationDecoratorTest extends TestCase
                 }
             });
 
-        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $logger);
+        $decorator = new OrderInputValidationDecorator($this->innerService, $logger);
         $decorator->processOrder('TEST-007', [
             ['name' => 'Product A', 'price' => 25.00, 'quantity' => 1],
         ], 'admin');
@@ -190,7 +190,7 @@ class OrderInputValidationDecoratorTest extends TestCase
 
     public function testProcessOrderWithMultipleItems(): void
     {
-        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($this->innerService, $this->logger);
+        $decorator = new OrderInputValidationDecorator($this->innerService, $this->logger);
 
         $items = [
             ['name' => 'Product A', 'price' => 29.99, 'quantity' => 2],
@@ -221,7 +221,7 @@ class OrderInputValidationDecoratorTest extends TestCase
                 'userId' => 'user-123',
             ]);
 
-        $decorator = new \App\Application\Orders\Decorators\OrderInputValidationDecorator($mockInnerService, $this->logger);
+        $decorator = new OrderInputValidationDecorator($mockInnerService, $this->logger);
         $result = $decorator->processOrder('TEST-009', [
             ['name' => 'Product A', 'price' => 100.00, 'quantity' => 1],
         ], 'user-123');
