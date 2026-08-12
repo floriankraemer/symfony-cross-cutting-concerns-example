@@ -11,6 +11,7 @@ use App\Application\Orders\OrderServiceProxy;
 use App\Infrastructure\UserAuthenticationService;
 use PhpBench\Attributes as Bench;
 use Psr\Log\NullLogger;
+use Symfony\Component\Security\Core\Authorization\AccessDecision;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
@@ -23,7 +24,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  * - Memory usage
  * - Overhead of each pattern
  *
- * Run with: vendor/bin/phpbench run benchmarks --report=aggregate
+ * Run with: php bin/phpbench run --report=aggregate
  */
 class PatternComparisonBench
 {
@@ -40,17 +41,27 @@ class PatternComparisonBench
 
         // Mock AuthorizationChecker that always grants access (for benchmarking)
         $this->authChecker = new class implements AuthorizationCheckerInterface {
-            public function isGranted(mixed $attribute, mixed $subject = null): bool
-            {
+            public function isGranted(
+                mixed $attribute,
+                mixed $subject = null,
+                ?AccessDecision $accessDecision = null
+            ): bool {
                 return true; // Always authorized for benchmarking
             }
         };
 
         // Mock UserAuthenticationService (no-op for benchmarking)
         $this->userAuthService = new class extends UserAuthenticationService {
-            public function __construct() {}
-            public function authenticateUser(string $userId, array $roles = []): void {}
-            public function getCurrentUserId(): ?string { return 'user-123'; }
+            public function __construct()
+            {
+            }
+            public function authenticateUser(string $userId, array $roles = []): void
+            {
+            }
+            public function getCurrentUserId(): ?string
+            {
+                return 'user-123';
+            }
         };
 
         // Small order: 3 items
@@ -254,4 +265,3 @@ class PatternComparisonBench
         gc_collect_cycles();
     }
 }
-

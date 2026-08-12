@@ -1,4 +1,5 @@
-FROM php:8.4-cli-alpine
+ARG PHP_VERSION=8.5
+FROM php:${PHP_VERSION}-cli-alpine
 
 # Install system dependencies
 RUN apk add --no-cache \
@@ -8,10 +9,10 @@ RUN apk add --no-cache \
     bash \
     make
 
-# Install PHP extensions
-RUN docker-php-ext-install \
-    pdo \
-    opcache
+# Mounted workspace files are owned by the host user; allow git for Composer/Symfony
+RUN git config --global --add safe.directory /app
+
+# PDO and OPcache are bundled in the official PHP 8.5 image
 
 # Install Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -37,4 +38,3 @@ RUN mkdir -p var/cache var/log && \
 
 # Set default command
 CMD ["php", "bin/console", "app:process-order", "--help"]
-

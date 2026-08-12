@@ -16,7 +16,14 @@ interface OrderServiceInterface
 {
     /**
      * @param array<int, array{name: string, price: float, quantity: int}> $items
-     * @return array{orderId: string, items: array<int, array{name: string, price: float, quantity: int}>, total: float, status: string, timestamp: string, userId: string}
+     * @return array{
+     *     orderId: string,
+     *     items: array<int, array{name: string, price: float, quantity: int}>,
+     *     total: float,
+     *     status: string,
+     *     timestamp: string,
+     *     userId: string
+     * }
      */
     public function processOrder(string $orderId, array $items, string $userId): array;
 }

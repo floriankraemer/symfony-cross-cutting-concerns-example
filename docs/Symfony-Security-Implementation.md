@@ -16,20 +16,20 @@ The application now uses **Symfony Security Bundle** for authorization instead o
 - **Firewall** configured for the application
 - Standard Symfony Security setup
 
-### 2. Security Voter (`src/Security/Voter/OrderProcessingVoter.php`)
+### 2. Security Voter (`src/Infrastructure/Security/Voter/OrderProcessingVoter.php`)
 
 - **Custom voter** that checks if a user can process orders
 - Grants access if user has `ROLE_ORDER_PROCESSOR` role
 - Follows Symfony Security best practices
 
-### 3. User Authentication Service (`src/Service/UserAuthenticationService.php`)
+### 3. User Authentication Service (`src/Infrastructure/UserAuthenticationService.php`)
 
 - **Helper service** for CLI command authentication
 - Programmatically authenticates users for console commands
 - Maps user IDs to roles based on security configuration
 - In web applications, users would be authenticated via firewall
 
-### 4. Authorization Decorator (`src/Business/OrderServiceAuthorizationDecorator.php`)
+### 4. Authorization Decorator (`src/Application/Orders/Decorators/OrderServiceAuthorizationDecorator.php`)
 
 **Updated to use Symfony Security:**
 - Injects `AuthorizationCheckerInterface` (Symfony Security)
@@ -53,20 +53,16 @@ The application now uses **Symfony Security Bundle** for authorization instead o
 
 ### Design Pattern Compliance
 
-- **Proxy Pattern**: Simple hardcoded authorization (fast, direct)
-- **Decorator Pattern**: Uses injected Symfony Security services (flexible, testable)
+- **Proxy Pattern**: Symfony Security integrated directly in the proxy class
+- **Decorator Pattern**: Authorization in a dedicated decorator using injected Symfony Security services
 
 ## Allowed Users
 
-### Via Decorator Pattern (Symfony Security):
-- `user-123` (ROLE_ORDER_PROCESSOR) ✅
-- `admin` (ROLE_ORDER_PROCESSOR) ✅
-- Any other user ❌
+Both patterns use the same Symfony Security infrastructure:
 
-### Via Proxy Pattern (Hardcoded):
-- `user-123` ✅
-- `admin` ✅
-- Any other user ❌
+- `user-123` (ROLE_ORDER_PROCESSOR) — allowed
+- `admin` (ROLE_ORDER_PROCESSOR) — allowed
+- Any other user — denied
 
 ## Usage Examples
 
@@ -89,8 +85,8 @@ php bin/console app:process-order --pattern=decorator --user-id=hacker
 ## Testing
 
 All tests have been updated to use Symfony Security mocks:
-- **37 tests** passing
-- **152+ assertions**
+- **47 tests** passing
+- **207 assertions**
 - Tests mock `AuthorizationCheckerInterface`
 - Tests mock `UserAuthenticationService`
 - No more `withConsecutive` (deprecated in PHPUnit)
@@ -99,20 +95,21 @@ All tests have been updated to use Symfony Security mocks:
 
 The following custom components were **removed** as they're no longer needed:
 
-1. `src/Attribute/RequiresAuthorization.php` - Custom attribute (replaced by Symfony roles)
-2. `src/Service/AuthorizationService.php` - Custom authorization service (replaced by Symfony Security)
+1. `src/Attribute/RequiresAuthorization.php` — custom attribute (replaced by Symfony roles)
+2. Custom authorization service — replaced by Symfony Security
 
 ## Configuration Files Updated
 
 1. `config/packages/security.yaml` - Security configuration with in-memory users
 2. `config/services.yaml` - Service definitions for security components
-3. `src/Command/ProcessOrderCommand.php` - Updated to inject Symfony Security services
+3. `src/Presentation/Command/ProcessOrderCommand.php` — updated to inject Symfony Security services
 
 ## Documentation Updates
 
-1. `README.md` - Updated to mention Symfony Security
-2. `docs/PATTERNS.md` - Updated authorization section with Symfony Security details
-3. `docs/LOGGING.md` - Updated (if needed)
+1. `README.md` — updated to mention Symfony Security
+2. `docs/Patterns.md` — updated authorization section with Symfony Security details
+3. `docs/Authorization.md` — dedicated authorization guide
+4. `docs/Logging.md` — logging configuration
 
 ## Log Output
 

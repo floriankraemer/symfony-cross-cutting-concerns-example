@@ -18,34 +18,34 @@ services:
 
     # Configure specific loggers for business services using Monolog channels
     # This allows separate log files for each pattern implementation
-    
+
     # Symfony Security services
     # Bind interface to implementation
     App\Application\UserAuthenticationInterface: '@App\Infrastructure\UserAuthenticationService'
-    
+
     App\Infrastructure\UserAuthenticationService: ~
     App\Infrastructure\Security\Voter\OrderProcessingVoter: ~
-    
+
     App\Application\Orders\OrderServiceProxy:
         arguments:
             $logger: '@monolog.logger.proxy_pattern'
             $authorizationChecker: '@security.authorization_checker'
             $userAuthService: '@App\Application\UserAuthenticationInterface'
-    
+
     App\Application\Orders\Decorators\OrderServiceLoggingDecorator:
         arguments:
             $logger: '@monolog.logger.decorator_pattern'
-    
+
     App\Application\Orders\Decorators\OrderServiceAuthorizationDecorator:
         arguments:
             $authorizationChecker: '@security.authorization_checker'
             $userAuthService: '@App\Application\UserAuthenticationInterface'
             $logger: '@monolog.logger.authorization'
-    
+
     App\Application\Orders\Decorators\OrderInputValidationDecorator:
         arguments:
             $logger: '@monolog.logger.decorator_pattern'
-    
+
     # The command will receive loggers for creating services dynamically
     App\Presentation\Command\ProcessOrderCommand:
         arguments:

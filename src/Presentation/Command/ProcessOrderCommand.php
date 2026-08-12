@@ -168,20 +168,21 @@ HELP
             );
 
             $io->newLine();
-            $io->note([
-                'Check the logs to see how the ' . ucfirst($pattern) . ' pattern adds cross-cutting concerns:',
-                '- Authorization checks (user access control)',
-                '- Logging before and after processing',
-                '- Validation of input data',
-                '- Performance monitoring',
-                '- Error handling',
-                '',
-                'Log locations:',
-                '- Main logs: var/log/dev.log',
-                '- Proxy pattern: var/log/proxy_pattern.log',
-                '- Decorator pattern: var/log/decorator_pattern.log',
-                '- Authorization: var/log/authorization.log',
-            ]);
+            $io->note(sprintf(
+                "Check the logs to see how the %s pattern adds cross-cutting concerns:\n"
+                . "- Authorization checks (user access control)\n"
+                . "- Logging before and after processing\n"
+                . "- Validation of input data\n"
+                . "- Performance monitoring\n"
+                . "- Error handling\n"
+                . "\n"
+                . "Log locations:\n"
+                . "- Main logs: var/log/dev.log\n"
+                . "- Proxy pattern: var/log/proxy_pattern.log\n"
+                . "- Decorator pattern: var/log/decorator_pattern.log\n"
+                . "- Authorization: var/log/authorization.log",
+                ucfirst($pattern)
+            ));
 
             $this->mainLogger->info('Order processing command completed successfully', [
                 'pattern' => $pattern,

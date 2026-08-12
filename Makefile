@@ -1,4 +1,4 @@
-.PHONY: help build up down restart shell test order-proxy order-decorator logs clean install
+.PHONY: help build up down restart shell test phpstan phpcs phpcbf ci order-proxy order-decorator logs clean install
 
 # Colors for output
 BLUE := \033[0;34m
@@ -31,26 +31,26 @@ down: ## Stop Docker containers
 
 restart: down up ## Restart Docker containers
 
-shell: ## Open a shell in the PHP container
+shell: up ## Open a shell in the PHP container
 	@echo "$(BLUE)Opening shell in PHP container...$(NC)"
 	docker-compose exec php sh
 
 ##@ Application
 
-install: ## Install dependencies
+install: up ## Install dependencies
 	@echo "$(BLUE)Installing dependencies...$(NC)"
 	docker-compose exec php composer install
 	@echo "$(GREEN)✓ Dependencies installed$(NC)"
 
-order-proxy: ## Run order processing with Proxy pattern
+order-proxy: up ## Run order processing with Proxy pattern
 	@echo "$(BLUE)Processing order with Proxy pattern...$(NC)"
 	docker-compose exec php php bin/console app:process-order --pattern=proxy
 
-order-decorator: ## Run order processing with Decorator pattern
+order-decorator: up ## Run order processing with Decorator pattern
 	@echo "$(BLUE)Processing order with Decorator pattern...$(NC)"
 	docker-compose exec php php bin/console app:process-order --pattern=decorator
 
-order: ## Run order processing with custom options (usage: make order PATTERN=proxy ID=ORD-123)
+order: up ## Run order processing with custom options (usage: make order PATTERN=proxy ID=ORD-123)
 	@echo "$(BLUE)Processing order...$(NC)"
 	docker-compose exec php php bin/console app:process-order \
 		--pattern=$(or $(PATTERN),decorator) \
@@ -58,51 +58,66 @@ order: ## Run order processing with custom options (usage: make order PATTERN=pr
 
 ##@ Testing
 
-test: ## Run all tests
+test: up ## Run all tests
 	@echo "$(BLUE)Running tests...$(NC)"
 	docker-compose exec php php bin/phpunit
 
-test-unit: ## Run unit tests only
+test-unit: up ## Run unit tests only
 	@echo "$(BLUE)Running unit tests...$(NC)"
 	docker-compose exec php php bin/phpunit tests/Business/OrderServiceTest.php
 
-test-proxy: ## Run proxy pattern tests
+test-proxy: up ## Run proxy pattern tests
 	@echo "$(BLUE)Running proxy pattern tests...$(NC)"
 	docker-compose exec php php bin/phpunit tests/Business/OrderServiceProxyTest.php
 
-test-decorator: ## Run decorator pattern tests
+test-decorator: up ## Run decorator pattern tests
 	@echo "$(BLUE)Running decorator pattern tests...$(NC)"
 	docker-compose exec php php bin/phpunit tests/Business/OrderServiceLoggingDecoratorTest.php tests/Business/OrderServiceAuthorizationDecoratorTest.php
 
-test-coverage: ## Run tests with coverage report
+test-coverage: up ## Run tests with coverage report
 	@echo "$(BLUE)Running tests with coverage...$(NC)"
 	docker-compose exec php php bin/phpunit --coverage-text
 
-test-verbose: ## Run tests with verbose output
+test-verbose: up ## Run tests with verbose output
 	@echo "$(BLUE)Running tests (verbose)...$(NC)"
 	docker-compose exec php php bin/phpunit --testdox
 
+phpstan: up ## Run PHPStan static analysis
+	@echo "$(BLUE)Running PHPStan...$(NC)"
+	docker-compose exec php php bin/phpstan analyse
+
+phpcs: up ## Run PHP_CodeSniffer (PSR-12)
+	@echo "$(BLUE)Running PHP_CodeSniffer...$(NC)"
+	docker-compose exec php php bin/phpcs
+
+phpcbf: up ## Auto-fix PHP_CodeSniffer violations
+	@echo "$(BLUE)Running PHP_CodeSniffer fixer...$(NC)"
+	docker-compose exec php php bin/phpcbf
+
+ci: install test phpstan phpcs ## Run full CI checks (install, tests, PHPStan, PHPCS)
+	@echo "$(GREEN)✓ All CI checks passed$(NC)"
+
 ##@ Benchmarking
 
-benchmark: ## Run performance benchmarks (Proxy vs Decorator)
+benchmark: up ## Run performance benchmarks (Proxy vs Decorator)
 	@echo "$(BLUE)Running performance benchmarks...$(NC)"
-	docker-compose exec php vendor/bin/phpbench run --report=aggregate
+	docker-compose exec php php bin/phpbench run --report=aggregate
 
-benchmark-detailed: ## Run benchmarks with detailed output
+benchmark-detailed: up ## Run benchmarks with detailed output
 	@echo "$(BLUE)Running detailed benchmarks...$(NC)"
-	docker-compose exec php vendor/bin/phpbench run --report=default
+	docker-compose exec php php bin/phpbench run --report=default
 
-benchmark-compare: ## Run benchmarks and store baseline for comparison
+benchmark-compare: up ## Run benchmarks and store baseline for comparison
 	@echo "$(BLUE)Running benchmarks and storing baseline...$(NC)"
-	docker-compose exec php vendor/bin/phpbench run --report=aggregate --tag=baseline --store
+	docker-compose exec php php bin/phpbench run --report=aggregate --tag=baseline --store
 
-benchmark-vs-baseline: ## Compare current performance against baseline
+benchmark-vs-baseline: up ## Compare current performance against baseline
 	@echo "$(BLUE)Comparing against baseline...$(NC)"
-	docker-compose exec php vendor/bin/phpbench run --report=aggregate --ref=baseline
+	docker-compose exec php php bin/phpbench run --report=aggregate --ref=baseline
 
-benchmark-memory: ## Run benchmarks focusing on memory usage
+benchmark-memory: up ## Run benchmarks focusing on memory usage
 	@echo "$(BLUE)Running memory benchmarks...$(NC)"
-	docker-compose exec php vendor/bin/phpbench run --report=aggregate --filter=Memory
+	docker-compose exec php php bin/phpbench run --report=aggregate --filter=Memory
 
 ##@ Logs
 
@@ -132,12 +147,12 @@ logs-docker: ## View Docker container logs
 
 ##@ Maintenance
 
-clean: ## Clean cache and logs
+clean: up ## Clean cache and logs
 	@echo "$(BLUE)Cleaning cache and logs...$(NC)"
 	docker-compose exec php rm -rf var/cache/* var/log/*.log
 	@echo "$(GREEN)✓ Cache and logs cleaned$(NC)"
 
-cache-clear: ## Clear Symfony cache
+cache-clear: up ## Clear Symfony cache
 	@echo "$(BLUE)Clearing Symfony cache...$(NC)"
 	docker-compose exec php php bin/console cache:clear
 	@echo "$(GREEN)✓ Cache cleared$(NC)"
@@ -168,5 +183,5 @@ host-order: ## Run order command on host (usage: make host-order PATTERN=proxy)
 	php bin/console app:process-order --pattern=$(or $(PATTERN),decorator)
 
 host-benchmark: ## Run benchmarks on host
-	vendor/bin/phpbench run --report=aggregate
+	php bin/phpbench run --report=aggregate
 

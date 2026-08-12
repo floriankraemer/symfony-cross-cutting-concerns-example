@@ -27,8 +27,12 @@ class OrderProcessingVoter extends Voter
         return $attribute === self::PROCESS_ORDER;
     }
 
-    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
-    {
+    protected function voteOnAttribute(
+        string $attribute,
+        mixed $subject,
+        TokenInterface $token,
+        ?Vote $vote = null
+    ): bool {
         $user = $token->getUser();
 
         // If the user is not authenticated, deny access

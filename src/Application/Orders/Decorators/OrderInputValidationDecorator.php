@@ -27,7 +27,16 @@ class OrderInputValidationDecorator implements OrderServiceInterface
 
     /**
      * @param array<int, array{name: string, price: float, quantity: int}> $items
-     * @return array{orderId: string, items: array<int, array{name: string, price: float, quantity: int}>, total: float, status: string, timestamp: string, userId: string, validationDecoratorApplied: true, validatedItemCount: int}
+     * @return array{
+     *     orderId: string,
+     *     items: array<int, array{name: string, price: float, quantity: int}>,
+     *     total: float,
+     *     status: string,
+     *     timestamp: string,
+     *     userId: string,
+     *     validationDecoratorApplied: true,
+     *     validatedItemCount: int
+     * }
      */
     public function processOrder(string $orderId, array $items, string $userId): array
     {
